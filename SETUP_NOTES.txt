@@ -1,0 +1,56 @@
+MahaRoute Explorer — Setup Notes
+=================================
+
+1. DATABASE IMPORT (do this in order, in phpMyAdmin or `mysql` CLI):
+   a. Create a database named: maharoute_explorer
+   b. Import: database/maharoute_explorer.sql
+   c. Import: database/migrations/2026_fix_place_images.sql
+      (This one is REQUIRED — without it, ~318 places will point at a
+      placeholder image file that does not exist, and every one of
+      them will show a broken-image icon instead of a clean placeholder.)
+   - You do NOT need database/migrations/2026_add_estimated_visit_minutes.sql
+     for a fresh install — that column is already in maharoute_explorer.sql.
+     That file is only for upgrading an older copy of the database that
+     doesn't have the column yet.
+
+2. PROJECT FILES
+   - Copy the ENTIRE MahaRouteExplorer folder into your server's web
+     root (e.g. htdocs/ for XAMPP), including the images/ folder
+     (~465 files, ~75 MB). A partial copy or interrupted unzip is the
+     most common reason images are missing on a new machine.
+   - Open the site as http://localhost/MahaRouteExplorer/ — do not
+     open the .php files directly by double-clicking them.
+
+3. IMAGES
+   - Not every place has a photo yet. Run this query after import to see
+     how many are blank:
+       SELECT COUNT(*) FROM tourist_places WHERE image = '';
+   - To add a photo: drop the file in images/ (lowercase, e.g.
+     aksa-beach.jpg), then in Admin Panel → Manage Places → Edit, type
+     just the file name (aksa-beach) in the Image File Name field.
+   - Filenames are case-sensitive on Linux/Mac but not on Windows, so
+     keep all image files lowercase to avoid surprises when moving
+     between machines.
+
+4. DB CREDENTIALS
+   - includes/db.php defaults to host=localhost, user=root, password=''
+     (standard XAMPP). Update these if your friend's MySQL setup differs.
+
+5. RATINGS & REVIEWS (how it works now)
+   - A logged-in user opens a place -> gives 1-5 stars + a short review.
+     One review per user per place; submitting again EDITS it and sends it
+     back to "pending".
+   - Admin Panel -> Reviews: Approve / Unpublish / Delete. Only APPROVED
+     reviews count.
+   - The place rating = average of its approved reviews (1 decimal) and the
+     number of reviews. It is recalculated automatically on approve,
+     unpublish, delete, user delete and review edit, and shown on every page
+     (home, search, category, trip planner, favourites, details).
+   - Places with no approved review show "No ratings yet". Their hidden
+     "starting rating" (Admin -> Edit Place) is used only to sort them.
+   - FRESH INSTALL: nothing extra - maharoute_explorer.sql already has it.
+   - EXISTING DATABASE: import ONCE (after your current data):
+       database/migrations/2026_dynamic_place_ratings.sql
+     It adds the columns, removes duplicate reviews (keeps the newest per
+     user/place) and calculates all ratings from approved reviews.
+
